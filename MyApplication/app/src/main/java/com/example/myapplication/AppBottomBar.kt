@@ -30,11 +30,12 @@ import com.example.myapplication.ui.theme.MyApplicationTheme
 private val SelectedPurple = Color(0xFF7050BB)
 private val UnselectedGrey = Color(0xFF8A8A8A)
 
-// The app's tabs, in the order they appear in the bar (from the Figma design)
+// The app's 5 tabs, in the order they appear in the bar
 enum class AppTab(val label: String, val iconRes: Int) {
     HOME("Home", R.drawable.home_icon),
-    AI_ASSISTANT("AI Assistant", R.drawable.ai_assistant_icon),
+    SCHEDULE("Schedule", R.drawable.schedule_icon),
     MAP("Map", R.drawable.map),
+    AI_ASSISTANT("AI Assistant", R.drawable.ai_assistant_icon),
     PROFILE("Profile", R.drawable.profile)
 }
 
@@ -46,7 +47,7 @@ fun AppBottomBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
             .fillMaxWidth()
             .background(Color.White)
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(32.dp))
             .border(1.dp, Color(0xFFE3E3E3), RoundedCornerShape(32.dp))
             .padding(vertical = 10.dp),
@@ -66,7 +67,7 @@ private fun NavItem(tab: AppTab, isSelected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
         Image(
             painter = painterResource(id = tab.iconRes),
