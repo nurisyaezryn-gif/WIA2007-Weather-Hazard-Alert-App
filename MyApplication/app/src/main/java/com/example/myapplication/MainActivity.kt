@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.google.firebase.auth.FirebaseAuth
 import com.example.myapplication.ui.theme.MyApplicationTheme
 
 class MainActivity : ComponentActivity() {
@@ -21,7 +22,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
-                MainAppContainer()
+                // Stay logged in: skip the login screen if Firebase already has a signed-in user
+                var isLoggedIn by remember {
+                    mutableStateOf(FirebaseAuth.getInstance().currentUser != null)
+                }
+
+                if (isLoggedIn) {
+                    MainAppContainer()
+                } else {
+                    AuthNavigationFlow(
+                        onLoginSuccess = {
+                            isLoggedIn = true
+                        }
+                    )
+                }
             }
         }
     }
