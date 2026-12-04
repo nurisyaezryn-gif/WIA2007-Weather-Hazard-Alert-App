@@ -41,8 +41,10 @@ fun MainAppContainer() {
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             when (selectedTab) {
-                // Home: timetable module (add, view and delete classes)
-                AppTab.HOME -> TimetableFeatureContainer()
+                // Home: dashboard (conditions at UM, next class, alerts) - not built yet
+                AppTab.HOME -> ComingSoon("Home dashboard")
+                // Schedule: timetable module (add, view and delete classes)
+                AppTab.SCHEDULE -> TimetableFeatureContainer()
                 // AI Assistant: module not built yet
                 AppTab.AI_ASSISTANT -> ComingSoon("AI Assistant")
                 // Map module: map + report hazard flow, with live Firestore reports
