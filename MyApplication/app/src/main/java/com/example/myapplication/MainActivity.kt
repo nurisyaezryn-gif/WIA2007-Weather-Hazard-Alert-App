@@ -21,7 +21,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
-                MainAppContainer()
+                var isLoggedIn by remember { mutableStateOf(false) }
+
+                if (isLoggedIn) {
+                    MainAppContainer()
+                } else {
+                    AuthNavigationFlow(
+                        onLoginSuccess = {
+                            isLoggedIn = true
+                        }
+                    )
+                }
             }
         }
     }
