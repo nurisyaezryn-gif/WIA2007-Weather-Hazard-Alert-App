@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.Preview
 
 private enum class AuthRoute {
     LOGIN,
+    SIGN_UP,
     FORGOT_PASSWORD,
     RESET_SUCCESS
 }
@@ -43,10 +44,43 @@ fun AuthNavigationFlow(
                         }
                     )
                 },
+                onSignUpClick = {
+                    errorMessage = null
+                    currentScreen = AuthRoute.SIGN_UP
+                },
                 onForgotPasswordClick = {
                     errorMessage = null
                     resetLinkSent = false
                     currentScreen = AuthRoute.FORGOT_PASSWORD
+                }
+            )
+        }
+
+        AuthRoute.SIGN_UP -> {
+            SignUpScreen(
+                errorMessage = errorMessage,
+                isLoading = isLoading,
+                onSignUpClick = { fullName, matricNo, email, password ->
+                    errorMessage = null
+                    isLoading = true
+                    AuthRepository.registerUser(
+                        fullName = fullName,
+                        matricNo = matricNo,
+                        email = email,
+                        password = password,
+                        onSuccess = {
+                            isLoading = false
+                            onLoginSuccess()
+                        },
+                        onError = { error ->
+                            isLoading = false
+                            errorMessage = error
+                        }
+                    )
+                },
+                onBackToLoginClick = {
+                    errorMessage = null
+                    currentScreen = AuthRoute.LOGIN
                 }
             )
         }

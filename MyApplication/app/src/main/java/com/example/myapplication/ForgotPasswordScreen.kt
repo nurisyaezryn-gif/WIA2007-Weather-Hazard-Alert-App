@@ -68,23 +68,28 @@ fun ForgotPasswordScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(ScreenBg)
-            .padding(horizontal = 16.dp, vertical = 24.dp)
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = "← Back to login",
             color = Purple,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.clickable { onBackToLogin() }
+            modifier = Modifier
+                .align(Alignment.Start)
+                .clickable { onBackToLogin() }
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.weight(1f))
 
         Text(
             text = "Universiti Malaya",
             color = Purple,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(10.dp))
@@ -93,7 +98,9 @@ fun ForgotPasswordScreen(
             text = "Forgot password?",
             color = Ink,
             fontSize = 28.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(10.dp))
@@ -102,7 +109,9 @@ fun ForgotPasswordScreen(
             text = "Enter your university email and we'll send you a link to reset your password.",
             color = Grey,
             fontSize = 12.sp,
-            lineHeight = 16.sp
+            lineHeight = 16.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(26.dp))
@@ -111,7 +120,8 @@ fun ForgotPasswordScreen(
             text = "University email",
             color = Ink,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(8.dp))
@@ -164,13 +174,16 @@ fun ForgotPasswordScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .background(InfoCardBg)
-                    .padding(horizontal = 14.dp, vertical = 14.dp)
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
                     text = "Check your inbox",
                     color = Ink,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -210,15 +223,18 @@ fun PasswordResetSuccessScreen(
             .padding(horizontal = 16.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(Modifier.weight(1f))
+
         Text(
             text = "Universiti Malaya",
             color = Purple,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(30.dp))
 
         Box(
             modifier = Modifier

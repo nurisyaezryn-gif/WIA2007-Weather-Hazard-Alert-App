@@ -47,6 +47,7 @@ fun LoginScreen(
     errorMessage: String? = null,
     isLoading: Boolean = false,
     onLoginClick: (email: String, password: String) -> Unit = { _, _ -> },
+    onSignUpClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {},
     onGetHelpClick: () -> Unit = {}
 ) {
@@ -58,15 +59,18 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(LoginScreenBg)
-            .padding(horizontal = 16.dp, vertical = 24.dp)
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.weight(1f))
 
         Text(
             text = "Universiti Malaya",
             color = LoginPurple,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(10.dp))
@@ -75,7 +79,9 @@ fun LoginScreen(
             text = "Welcome back",
             color = LoginInk,
             fontSize = 28.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(10.dp))
@@ -84,7 +90,9 @@ fun LoginScreen(
             text = "Log in to keep your campus day connected.",
             color = LoginGrey,
             fontSize = 12.sp,
-            lineHeight = 16.sp
+            lineHeight = 16.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(26.dp))
@@ -93,7 +101,8 @@ fun LoginScreen(
             text = "University email",
             color = LoginInk,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(8.dp))
@@ -120,7 +129,8 @@ fun LoginScreen(
             text = "Password",
             color = LoginInk,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(8.dp))
@@ -211,6 +221,16 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = "Don't have an account? ", color = LoginGrey, fontSize = 10.sp)
+                Text(
+                    text = "Sign up",
+                    color = LoginPurple,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clickable { onSignUpClick() }
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = "Having trouble logging in? ", color = LoginGrey, fontSize = 10.sp)
                 Text(
