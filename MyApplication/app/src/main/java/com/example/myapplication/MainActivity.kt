@@ -45,8 +45,8 @@ fun MainAppContainer() {
                 AppTab.HOME -> ComingSoon("Home dashboard")
                 // Schedule: timetable module (add, view and delete classes)
                 AppTab.SCHEDULE -> TimetableFeatureContainer()
-                // AI Assistant: module not built yet
-                AppTab.AI_ASSISTANT -> ComingSoon("AI Assistant")
+                // AI Assistant: chatbot module (ChatbotActivity.kt)
+                AppTab.AI_ASSISTANT -> ChatbotScreen()
                 // Map module: map + report hazard flow, with live Firestore reports
                 AppTab.MAP -> AppNavigation()
                 // Profile: module not built yet
