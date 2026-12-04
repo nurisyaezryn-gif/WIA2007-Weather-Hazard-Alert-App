@@ -28,7 +28,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (isLoggedIn) {
-                    MainAppContainer()
+                    MainAppContainer(
+                        onSignOut = {
+                            FirebaseAuth.getInstance().signOut()
+                            isLoggedIn = false
+                        }
+                    )
                 } else {
                     AuthNavigationFlow(
                         onLoginSuccess = {
@@ -42,7 +47,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainAppContainer() {
+fun MainAppContainer(onSignOut: () -> Unit = {}) {
     // App starts on Home. One bottom bar for the whole app (Figma design, see AppBottomBar.kt)
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
 
@@ -63,8 +68,8 @@ fun MainAppContainer() {
                 AppTab.AI_ASSISTANT -> ChatbotScreen()
                 // Map module: map + report hazard flow, with live Firestore reports
                 AppTab.MAP -> AppNavigation()
-                // Profile: module not built yet
-                AppTab.PROFILE -> ComingSoon("Profile")
+                // Profile: name, password reset, alert preferences, sign out
+                AppTab.PROFILE -> ProfileScreen(onSignOut = onSignOut)
             }
         }
     }
