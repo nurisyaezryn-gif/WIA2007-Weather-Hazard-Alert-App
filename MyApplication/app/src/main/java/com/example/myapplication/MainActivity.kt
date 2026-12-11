@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import androidx.compose.runtime.snapshots.SnapshotStateList
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
 fun MainAppContainer() {
     // App starts on Home. One bottom bar for the whole app (Figma design, see AppBottomBar.kt)
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
-
+    val classList = remember { mutableStateListOf(*getInitialClasses().toTypedArray()) }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.White,
@@ -41,10 +42,14 @@ fun MainAppContainer() {
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             when (selectedTab) {
-                // Home: dashboard (conditions at UM, next class, alerts) - not built yet
-                AppTab.HOME -> ComingSoon("Home dashboard")
+                // Home: dashboard (conditions at UM, next class, alerts)
+                AppTab.HOME -> HomeTab(
+                    classList = classList,
+                    onOpenSchedule = { selectedTab = AppTab.SCHEDULE },
+                    onOpenMap = { selectedTab = AppTab.MAP }
+                )
                 // Schedule: timetable module (add, view and delete classes)
-                AppTab.SCHEDULE -> TimetableFeatureContainer()
+                AppTab.SCHEDULE -> TimetableFeatureContainer(classList)
                 // AI Assistant: module not built yet
                 AppTab.AI_ASSISTANT -> ComingSoon("AI Assistant")
                 // Map module: map + report hazard flow, with live Firestore reports
@@ -65,8 +70,7 @@ fun ComingSoon(name: String) {
 }
 
 @Composable
-fun TimetableFeatureContainer() {
-    val classList = remember { mutableStateListOf(*getInitialClasses().toTypedArray()) }
+fun TimetableFeatureContainer(classList: SnapshotStateList<ClassItem> = remember {mutableStateListOf(*getInitialClasses().toTypedArray())}) {
     var showAddScreen by remember { mutableStateOf(false) }
 
     if (showAddScreen) {
