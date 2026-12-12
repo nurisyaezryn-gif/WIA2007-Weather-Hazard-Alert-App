@@ -44,8 +44,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
-        compose = true
-        buildConfig = true
+            compose = true
+            buildConfig = true
+            viewBinding = true
+
     }
 }
 
@@ -71,7 +73,10 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-appcheck-debug")
+    implementation("com.google.firebase:firebase-ai")
     implementation("androidx.navigation:navigation-compose:2.8.9")
+    implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     // ViewModel for Compose: same version as lifecycleRuntimeKtx in libs.versions.toml
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")

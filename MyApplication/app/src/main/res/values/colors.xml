@@ -7,4 +7,11 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="background_light">#F8F9FE</color>
+    <color name="primary_purple">#6C5CE7</color>
+    <color name="demo_badge_text">#6C5CE7</color>
+    <color name="text_dark">#1E1E24</color>
+    <color name="text_gray">#6C757D</color>
+    <color name="text_light_gray">#A0A5AA</color>
+    <color name="nav_inactive">#8E8E93</color>
 </resources>
