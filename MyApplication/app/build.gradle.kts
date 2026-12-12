@@ -29,6 +29,8 @@ android {
 
         // Map key from local.properties, readable in code as BuildConfig.MAPTILER_KEY
         buildConfigField("String", "MAPTILER_KEY", "\"${localProperties.getProperty("MAPTILER_KEY", "")}\"")
+        // Air quality token (WAQI) from local.properties, readable as BuildConfig.WAQI_TOKEN
+        buildConfigField("String", "WAQI_TOKEN", "\"${localProperties.getProperty("WAQI_TOKEN", "")}\"")
     }
 
     buildTypes {
@@ -61,6 +63,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
