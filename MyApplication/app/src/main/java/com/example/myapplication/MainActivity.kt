@@ -9,37 +9,41 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.google.firebase.auth.FirebaseAuth
 import com.example.myapplication.ui.theme.MyApplicationTheme
+import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Firebase App Check (debug provider for emulator testing), needed by the Gemini AI assistant
+        FirebaseApp.initializeApp(this)
+        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+            DebugAppCheckProviderFactory.getInstance()
+        )
+
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
                 // Stay logged in: skip the login screen if Firebase already has a signed-in user
-                var isLoggedIn by remember {
-                    mutableStateOf(FirebaseAuth.getInstance().currentUser != null)
-                }
+                var isLoggedIn by remember { mutableStateOf(AuthRepository.isUserLoggedIn()) }
 
                 if (isLoggedIn) {
                     MainAppContainer(
                         onSignOut = {
-                            FirebaseAuth.getInstance().signOut()
+                            AuthRepository.logoutUser()
                             isLoggedIn = false
                         }
                     )
                 } else {
-                    AuthNavigationFlow(
-                        onLoginSuccess = {
-                            isLoggedIn = true
-                        }
-                    )
+                    // Login, sign up and forgot password
+                    AuthNavigationFlow(onLoginSuccess = { isLoggedIn = true })
                 }
             }
         }
@@ -48,8 +52,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainAppContainer(onSignOut: () -> Unit = {}) {
-    // App starts on Home. One bottom bar for the whole app (Figma design, see AppBottomBar.kt)
+    // App starts on Home. One bottom bar for the whole app (see AppBottomBar.kt)
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
+    // One class list shared by Home (next class) and Schedule (timetable)
+    val classList = remember { mutableStateListOf(*getInitialClasses().toTypedArray()) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -60,12 +66,16 @@ fun MainAppContainer(onSignOut: () -> Unit = {}) {
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             when (selectedTab) {
-                // Home: dashboard (conditions at UM, next class, alerts) - not built yet
-                AppTab.HOME -> ComingSoon("Home dashboard")
+                // Home: dashboard (conditions at UM, next class, alerts)
+                AppTab.HOME -> HomeTab(
+                    classList = classList,
+                    onOpenSchedule = { selectedTab = AppTab.SCHEDULE },
+                    onOpenMap = { selectedTab = AppTab.MAP }
+                )
                 // Schedule: timetable module (add, view and delete classes)
-                AppTab.SCHEDULE -> TimetableFeatureContainer()
-                // AI Assistant: chatbot module (ChatbotActivity.kt)
-                AppTab.AI_ASSISTANT -> ChatbotScreen()
+                AppTab.SCHEDULE -> TimetableFeatureContainer(classList)
+                // AI Assistant: Gemini chat (AIAssistantScreen.kt)
+                AppTab.AI_ASSISTANT -> AIAssistantScreen()
                 // Map module: map + report hazard flow, with live Firestore reports
                 AppTab.MAP -> AppNavigation()
                 // Profile: name, password reset, alert preferences, sign out
@@ -84,8 +94,9 @@ fun ComingSoon(name: String) {
 }
 
 @Composable
-fun TimetableFeatureContainer() {
-    val classList = remember { mutableStateListOf(*getInitialClasses().toTypedArray()) }
+fun TimetableFeatureContainer(
+    classList: SnapshotStateList<ClassItem> = remember { mutableStateListOf(*getInitialClasses().toTypedArray()) }
+) {
     var showAddScreen by remember { mutableStateOf(false) }
 
     if (showAddScreen) {
