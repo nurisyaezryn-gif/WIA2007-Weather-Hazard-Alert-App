@@ -196,12 +196,12 @@ fun uvLabel(uv: Int): String = when {
 }
 
 fun hazeCaption(aqi: Int): String = when {
-    aqi > 300 -> "Hazardous: stay indoors"
-    aqi >= AQI_VERY_UNHEALTHY -> "Very unhealthy air"
-    aqi > 150 -> "Unhealthy: wear a mask"
-    aqi >= AQI_UNHEALTHY -> "Unhealthy for sensitive groups"
-    aqi > 50 -> "Moderate air quality"
-    else -> "Good air quality"
+    aqi > 300 -> "Hazardous"
+    aqi >= AQI_VERY_UNHEALTHY -> "Very unhealthy"
+    aqi > 150 -> "Unhealthy"
+    aqi >= AQI_UNHEALTHY -> "Sensitive"
+    aqi > 50 -> "Moderate"
+    else -> "Good"
 }
 
 fun uvCaption(uv: Int): String = if (uv >= 6) "Sun protection advised" else "Low risk"
@@ -260,21 +260,21 @@ data class DailyTip(val mood: TipMood, val title: String, val body: String)
 /** One short tip for the most important thing right now (worst first). */
 fun dailyTip(c: Conditions): DailyTip = when {
     c.floodWarningActive -> DailyTip(TipMood.WORRIED,
-        "Flood warning on campus", "Stay where you are and check UM announcements.")
+        "Flood Warning Around Campus", "Avoid low roads and check official campus updates.")
     c.aqi >= AQI_VERY_UNHEALTHY -> DailyTip(TipMood.WORRIED,
-        "The haze is very bad today", "Wear an N95 mask and stay indoors if you can.")
+        "Severe Haze Alert", "Stay indoors and wear an N95 mask if heading out.")
     c.aqi >= AQI_UNHEALTHY -> DailyTip(TipMood.CAREFUL,
-        "The air is hazy today", "Bring a mask for walks between classes.")
+        "Hazy Air Today", "Bring a mask when heading out.")
     c.rainMmPerHour >= HEAVY_RAIN_MM_PER_HOUR -> DailyTip(TipMood.CAREFUL,
-        "Heavy rain on campus", "Leave early and take a covered route.")
+        "Heavy Downpour", "Use covered walkways to stay dry.")
     c.rainChancePercent >= RAIN_LIKELY_PERCENT -> DailyTip(TipMood.CAREFUL,
-        "Rain is likely today", "Pack an umbrella before you head out.")
+        "Rain Expected Today", "Pack an umbrella—better safe than soaked!")
     c.uvIndex >= UV_VERY_HIGH -> DailyTip(TipMood.CAREFUL,
-        "The sun is very strong today", "Use shaded paths and bring water.")
+        "High UV Index", "Seek shade, wear sunscreen, and stay hydrated.")
     c.aqi > 50 -> DailyTip(TipMood.HAPPY,
-        "The air is okay today", "If you have asthma, keep a mask with you.")
+        "Fair Air Quality", "Good to go! Just keep a mask nearby if you have asthma.")
     else -> DailyTip(TipMood.HAPPY,
-        "The air is fresh and clean today!", "Feel free to leave your mask behind!")
+        "Crisp & Clean Air!", "Breathe easy-you can leave your mask at home today.")
 }
 
 /** Text of the green/red/grey campus banner. */

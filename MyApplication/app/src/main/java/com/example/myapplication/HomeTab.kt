@@ -80,13 +80,15 @@ fun HomeTab(
         }
     }
 
-    // Flood tile: official MET warning for KL/Selangor, or a student flood report.
+    // Flood tile: MET "Continuous Rain" warning for KL/Selangor, or a student flood report.
+    // Other MET warnings (e.g. thunderstorms) are shown as alerts, not as a flood.
     val data = live.data
+    val warnings = data?.warnings.orEmpty()
     val floodReport = reports.firstOrNull { it.title == HazardCategory.FLOOD.label }
-    val warning = data?.warnings?.firstOrNull()
+    val floodWarning = warnings.firstOrNull { isFloodRelated(it) }
     val current = data?.current?.copy(
-        floodWarningActive = warning != null || floodReport != null,
-        warningText = warning?.title ?: floodReport?.let { "Flood reported: ${it.location}" }
+        floodWarningActive = floodWarning != null || floodReport != null,
+        warningText = floodWarning?.title ?: floodReport?.let { "Flood reported: ${it.location}" }
     )
 
     val context = LocalContext.current
@@ -101,6 +103,7 @@ fun HomeTab(
         today = today,
         forecast = data?.forecast.orEmpty(),
         nowMinute = nowMinute,
+        officialWarnings = warnings,
         communityReports = reports,
         nowMillis = nowMillis,
         onNextClassClick = onOpenSchedule,

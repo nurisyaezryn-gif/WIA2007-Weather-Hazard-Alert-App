@@ -91,6 +91,8 @@ fun HomeScreen(
     today: String,
     forecast: List<HourlyForecast>,
     nowMinute: Int,
+    /** MET Malaysia warnings for KL/Selangor that are not about floods. */
+    officialWarnings: List<MetWarning>,
     /** Live student reports from the Map module (already filtered). */
     communityReports: List<CommunityReport>,
     nowMillis: Long,
@@ -132,6 +134,16 @@ fun HomeScreen(
             Spacer(Modifier.height(20.dp))
             Text("Alerts", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
             Spacer(Modifier.height(10.dp))
+            // Official MET warnings first: they matter more than the forecast.
+            officialWarnings.forEach { w ->
+                AlertCard(
+                    title = w.title,
+                    body = w.text,
+                    footer = "MET Malaysia · until ${w.validTo.takeLast(5)}",
+                    danger = true
+                )
+                Spacer(Modifier.height(10.dp))
+            }
             AlertsList(alerts)
             // Not in the Figma: live reports from the Map tab.
             communityReports.forEach { r ->
@@ -243,7 +255,7 @@ private fun ConditionsCard(
                 LoadingTiles(isLoading)
                 return@Column
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ConditionTile(
                     WeatherTile, "Weather", R.drawable.ic_cloud_homepage,
                     "${c.temperatureC}°C", c.summary.ifBlank { rainLabel(c) }
@@ -252,31 +264,31 @@ private fun ConditionsCard(
                     if (c.aqi >= AQI_UNHEALTHY) DangerTile else HazeTile,
                     "Haze", R.drawable.ic_haze_homepage,
                     "${c.aqi} AQI",
-                    // e.g. "Good air quality · Kuala Lumpur station"
-                    listOfNotNull(hazeCaption(c.aqi), c.aqiSource).joinToString(" · ")
+                    hazeCaption(c.aqi)
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ConditionTile(
                     if (c.uvIndex >= UV_VERY_HIGH) DangerTile else UvTile,
                     "UV index", R.drawable.ic_sun_homepage,
-                    "${c.uvIndex} · ${uvLabel(c.uvIndex)}", uvCaption(c.uvIndex)
+                    // "8 · Very high" does not fit, so the label moves to the caption
+                    "${c.uvIndex}", uvLabel(c.uvIndex)
                 )
                 ConditionTile(
                     if (c.floodWarningActive) DangerTile else FloodTile,
                     "Flood status", R.drawable.ic_flood_homepage,
                     if (c.floodWarningActive) "Warning" else "No alert",
-                    if (c.floodWarningActive) c.warningText ?: "Check before travelling" else "No warning for KL/Selangor"
+                    if (c.floodWarningActive) c.warningText ?: "Stay alert" else "No warning"
                 )
             }
             // Required by WAQI terms when station data is shown. AQI is the US scale.
             Spacer(Modifier.height(10.dp))
             Text(
                 if (c.aqiSource?.endsWith("station") == true)
-                    "Air: US AQI, World Air Quality Index Project & DOE Malaysia. Official Malaysian API: MyEQMS."
-                else "Air: US AQI from the CAMS model. Official Malaysian API: MyEQMS.",
-                fontSize = 11.sp, color = HomeMuted
+                    "Air: WAQI · DOE Malaysia · ${c.aqiSource}"
+                else "Air: CAMS model via Open-Meteo",
+                fontSize = 11.sp, color = HomeMuted, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -286,12 +298,12 @@ private fun ConditionsCard(
 @Composable
 private fun LoadingTiles(isLoading: Boolean) {
     val v = if (isLoading) "…" else "—"
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         ConditionTile(WeatherTile, "Weather", R.drawable.ic_cloud_homepage, v, "")
         ConditionTile(HazeTile, "Haze", R.drawable.ic_haze_homepage, v, "")
     }
-    Spacer(Modifier.height(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         ConditionTile(UvTile, "UV index", R.drawable.ic_sun_homepage, v, "")
         ConditionTile(FloodTile, "Flood status", R.drawable.ic_flood_homepage, v, "")
     }
@@ -308,22 +320,27 @@ private fun RowScope.ConditionTile(
         verticalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .weight(1f)
-            .height(132.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(85.dp)
+            .clip(RoundedCornerShape(16.dp))
             .background(palette.bg)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
         // Figma: icon first, then the label, both dark
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(label, fontSize = 14.sp, color = HomeInk)
+            Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, fontSize = 12.sp, lineHeight = 16.sp, color = HomeInk)
         }
         Text(
-            value, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = palette.fg,
+            value, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = palette.fg,
             maxLines = 1, overflow = TextOverflow.Ellipsis
         )
-        Text(caption, fontSize = 13.sp, color = HomeMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // 11sp is the smallest size that stays readable. One line only:
+        // the full warning text is in the Alerts list below.
+        Text(
+            caption, fontSize = 11.sp, lineHeight = 13.sp, color = HomeMuted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -426,7 +443,7 @@ private fun AlertCard(
             color = if (danger) DangerTile.fg else HomePurple
         )
         Spacer(Modifier.height(6.dp))
-        Text(body, fontSize = 14.sp, color = HomeTextSecondary)
+        Text(body, fontSize = 14.sp, color = HomeTextSecondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
         if (footer != null) {
             Spacer(Modifier.height(6.dp))
             Text(footer, fontSize = 13.sp, color = HomeMuted)
@@ -449,6 +466,7 @@ fun HomeScreenPreview() {
             today = "Mon",
             forecast = listOf(HourlyForecast(10 * 60, previewConditions.copy(rainChancePercent = 80))),
             nowMinute = 9 * 60 + 20,
+            officialWarnings = emptyList(),
             communityReports = emptyList(),
             nowMillis = 0L,
             onNextClassClick = {},

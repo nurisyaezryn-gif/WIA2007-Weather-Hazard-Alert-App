@@ -166,12 +166,21 @@ fun parseWaqi(json: String, nowMillis: Long, maxAgeHours: Int = 3): AirReading? 
 }
 
 /**
+ * MET Malaysia does not issue flood warnings (JPS does). Of its warnings, only
+ * "Continuous Rain" ones are about flooding; thunderstorms are a separate alert.
+ */
+fun isFloodRelated(w: MetWarning): Boolean {
+    val t = w.title.lowercase()
+    return "continuous rain" in t || "flood" in t
+}
+/**
  * data.gov.my warning JSON -> warnings still valid at [nowIso] that matter
  * on land at UM. Checked against the real feed (12 Dec 2026):
  * - "No Advisory" entries have valid_to = null: skipped.
  * - Sea warnings ("Rough Seas", "waters of Selangor"): skipped, they are for boats.
  * - The rest must mention Kuala Lumpur, Selangor or Petaling.
  */
+
 fun parseWarnings(json: String, nowIso: String): List<MetWarning> {
     val arr = JSONArray(json)
     val now = nowIso.take(16)
