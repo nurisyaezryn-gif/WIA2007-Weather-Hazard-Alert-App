@@ -3,14 +3,12 @@ package com.example.myapplication
 // Home page logic (khal). Pure Kotlin, no Android imports, so it can be
 // unit-tested on the computer (app/src/test/.../HomeLogicTest.kt).
 //
-// Thresholds: CHECK against official sources before the report.
-// - Malaysia API: 0-50 Good, 51-100 Moderate, 101-200 Unhealthy,
-//   201-300 Very unhealthy, >300 Hazardous (APIMS / DOE).
-// - UV index (WHO): 0-2 Low, 3-5 Moderate, 6-7 High, 8-10 Very high, 11+ Extreme.
-// - Heavy rain >= 10 mm/h is a TEAM ASSUMPTION, no official source yet.
-
-const val API_UNHEALTHY = 101
-const val API_VERY_UNHEALTHY = 201
+// - Air Quality: DOE Malaysia station data (via WAQI), shown on the US AQI scale,
+//   NOT Malaysia's official API scale:
+//   0-50 Good, 51-100 Moderate, 101-200 Unhealthy for sensitive groups,
+//   151-200 Unhealthy, 201-300 Very unhealthy, >300 Hazardous (US EPA)
+const val AQI_UNHEALTHY = 101
+const val AQI_VERY_UNHEALTHY = 201
 const val UV_VERY_HIGH = 8
 const val HEAVY_RAIN_MM_PER_HOUR = 10.0
 const val RAIN_LIKELY_PERCENT = 60
@@ -27,9 +25,11 @@ data class Conditions(
     val summary: String = "",          // e.g. "Partly cloudy"
     val rainChancePercent: Int,        // 0-100
     val rainMmPerHour: Double,
-    val airPollutantIndex: Int,        // Malaysia API
+    val aqi: Int,        // US AQI
     val uvIndex: Int,
-    val floodWarningActive: Boolean    // from JPS / UM announcement
+    val floodWarningActive: Boolean ,   // MET warning or student flood report
+    val warningText: String? = null,
+    val aqiSource: String? = null
 )
 
 /** Forecast that starts at [startMinute] (minutes after midnight). */
@@ -69,10 +69,10 @@ fun assessAll(c: Conditions): List<HazardAlert> {
         out += HazardAlert(WeatherHazard.FLOOD, Severity.DANGER,
             "Flood warning active", "Do not travel. Check UM announcements first.")
     }
-    if (c.airPollutantIndex >= API_VERY_UNHEALTHY) {
+    if (c.aqi >= AQI_VERY_UNHEALTHY) {
         out += HazardAlert(WeatherHazard.HAZE, Severity.DANGER,
             "Haze is very unhealthy", "Wear an N95 mask and stay indoors if you can.")
-    } else if (c.airPollutantIndex >= API_UNHEALTHY) {
+    } else if (c.aqi >= AQI_UNHEALTHY) {
         out += HazardAlert(WeatherHazard.HAZE, Severity.WARNING,
             "Haze is unhealthy", "Wear a mask for outdoor walks.")
     }
@@ -195,11 +195,12 @@ fun uvLabel(uv: Int): String = when {
     else -> "Low"
 }
 
-fun hazeCaption(api: Int): String = when {
-    api > 300 -> "Hazardous: stay indoors"
-    api >= API_VERY_UNHEALTHY -> "Very unhealthy air"
-    api >= API_UNHEALTHY -> "Unhealthy: wear a mask"
-    api > 50 -> "Moderate air quality"
+fun hazeCaption(aqi: Int): String = when {
+    aqi > 300 -> "Hazardous: stay indoors"
+    aqi >= AQI_VERY_UNHEALTHY -> "Very unhealthy air"
+    aqi > 150 -> "Unhealthy: wear a mask"
+    aqi >= AQI_UNHEALTHY -> "Unhealthy for sensitive groups"
+    aqi > 50 -> "Moderate air quality"
     else -> "Good air quality"
 }
 
@@ -260,9 +261,9 @@ data class DailyTip(val mood: TipMood, val title: String, val body: String)
 fun dailyTip(c: Conditions): DailyTip = when {
     c.floodWarningActive -> DailyTip(TipMood.WORRIED,
         "Flood warning on campus", "Stay where you are and check UM announcements.")
-    c.airPollutantIndex >= API_VERY_UNHEALTHY -> DailyTip(TipMood.WORRIED,
+    c.aqi >= AQI_VERY_UNHEALTHY -> DailyTip(TipMood.WORRIED,
         "The haze is very bad today", "Wear an N95 mask and stay indoors if you can.")
-    c.airPollutantIndex >= API_UNHEALTHY -> DailyTip(TipMood.CAREFUL,
+    c.aqi >= AQI_UNHEALTHY -> DailyTip(TipMood.CAREFUL,
         "The air is hazy today", "Bring a mask for walks between classes.")
     c.rainMmPerHour >= HEAVY_RAIN_MM_PER_HOUR -> DailyTip(TipMood.CAREFUL,
         "Heavy rain on campus", "Leave early and take a covered route.")
@@ -270,7 +271,7 @@ fun dailyTip(c: Conditions): DailyTip = when {
         "Rain is likely today", "Pack an umbrella before you head out.")
     c.uvIndex >= UV_VERY_HIGH -> DailyTip(TipMood.CAREFUL,
         "The sun is very strong today", "Use shaded paths and bring water.")
-    c.airPollutantIndex > 50 -> DailyTip(TipMood.HAPPY,
+    c.aqi > 50 -> DailyTip(TipMood.HAPPY,
         "The air is okay today", "If you have asthma, keep a mask with you.")
     else -> DailyTip(TipMood.HAPPY,
         "The air is fresh and clean today!", "Feel free to leave your mask behind!")
@@ -282,3 +283,13 @@ fun campusBannerText(status: CampusStatus): String = when (status.isOpen) {
     false -> "Universiti Malaya is closed today"
     null -> "No campus update yet"
 }
+
+fun greeting(name: String?, nowMinute: Int): String = when{
+    !name.isNullOrBlank() -> "Hello, $name!"
+    nowMinute < 12 * 60 -> "Good morning!"
+    nowMinute < 18 * 60 -> "Good afternoon!"
+    else -> "Good evening!"
+}
+
+fun clock24(minute: Int):
+        String = "%02d:%02d".format(minute / 60, minute % 60)

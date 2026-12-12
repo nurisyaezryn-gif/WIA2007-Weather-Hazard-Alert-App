@@ -32,6 +32,12 @@ private fun todayAbbrev(): String = when (Calendar.getInstance().get(Calendar.DA
     else -> "Sun"
 }
 
+/** Millis -> minutes after midnight (phone time). */
+private fun minuteOf(millis: Long): Int {
+    val c = Calendar.getInstance().apply { timeInMillis = millis }
+    return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
+}
+
 /** Timetable ClassItem -> ClassSlot. Skips classes whose times can't be read. */
 fun toClassSlots(classes: List<ClassItem>): List<ClassSlot> =
     classes.mapNotNull { item ->
@@ -43,10 +49,6 @@ fun toClassSlots(classes: List<ClassItem>): List<ClassSlot> =
 /**
  * Home tab content. The bottom bar is the team's AppBottomBar in MainActivity,
  * so Home only asks MainActivity to switch tab.
- *
- * @param classList the same list the Schedule tab edits (shared in MainAppContainer)
- * @param onOpenSchedule switch to the Schedule tab (tap on "Next class")
- * @param onOpenMap switch to the Map tab (tap on a community report)
  */
 @Composable
 fun HomeTab(
@@ -58,15 +60,19 @@ fun HomeTab(
     var today by remember { mutableStateOf(todayAbbrev()) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    // Same HazardViewModel as the Map tab (both are scoped to the activity),
-    // so Home shows the live Firestore reports without a second connection.
+    // Live weather, air quality and MET warnings (HomeViewModel.kt)
+    val homeViewModel: HomeViewModel = viewModel()
+    val live by homeViewModel.state.collectAsState()
+
+    // Same HazardViewModel as the Map tab, so Home shows the live Firestore reports.
     val hazardViewModel: HazardViewModel = viewModel()
     val hazards by hazardViewModel.hazards.collectAsState()
     val reports = recentReports(hazards.map { it.toCommunityReport() }, nowMillis)
 
-    // Refresh the clock every minute so "Next class" moves on by itself.
+    // Every minute: move the clock on, and download again if the data is old.
     LaunchedEffect(Unit) {
         while (true) {
+            homeViewModel.refreshIfOld()
             delay(60_000)
             nowMinute = minuteOfDayNow()
             today = todayAbbrev()
@@ -74,16 +80,27 @@ fun HomeTab(
         }
     }
 
+    // Flood tile: official MET warning for KL/Selangor, or a student flood report.
+    val data = live.data
+    val floodReport = reports.firstOrNull { it.title == HazardCategory.FLOOD.label }
+    val warning = data?.warnings?.firstOrNull()
+    val current = data?.current?.copy(
+        floodWarningActive = warning != null || floodReport != null,
+        warningText = warning?.title ?: floodReport?.let { "Flood reported: ${it.location}" }
+    )
+
     val context = LocalContext.current
     HomeScreen(
-        studentName = DEMO_STUDENT_NAME,
-        campusStatus = demoCampusStatus,
-        current = demoCurrentConditions,
+        greetingText = greeting(name = null, nowMinute = nowMinute), // name: needs the Profile/login module
+        campusStatus = CampusStatus(isOpen = null, message = ""),    // needs the admin module
+        current = current,
+        liveLabel = liveLabel(live, nowMillis),
+        isLoading = live.isLoading && data == null,
+        onRetry = if (live.error != null) homeViewModel::refresh else null,
         weekClasses = toClassSlots(classList),
         today = today,
-        forecast = demoForecast,
+        forecast = data?.forecast.orEmpty(),
         nowMinute = nowMinute,
-        isDemo = true,
         communityReports = reports,
         nowMillis = nowMillis,
         onNextClassClick = onOpenSchedule,
@@ -93,6 +110,18 @@ fun HomeTab(
             Toast.makeText(context, "Route to ${slot.venue}: coming soon", Toast.LENGTH_SHORT).show()
         }
     )
+}
+
+/** Small grey line under "Conditions on campus": source + how fresh it is. */
+private fun liveLabel(live: HomeLiveState, nowMillis: Long): String {
+    val data = live.data
+    return when {
+        data == null && live.isLoading -> "Loading live readings…"
+        data == null -> live.error ?: "No data yet"
+        nowMillis - data.fetchedAtMillis > STALE_AFTER_MS ->
+            "Offline · last updated ${clock24(minuteOf(data.fetchedAtMillis))}"
+        else -> "Open-Meteo · updated ${clock24(minuteOf(data.fetchedAtMillis))}"
+    }
 }
 
 /** Map module's Hazard -> the small CommunityReport that Home needs. */

@@ -52,7 +52,6 @@ import com.example.myapplication.ui.theme.HomeOpenBg
 import com.example.myapplication.ui.theme.HomeOpenText
 import com.example.myapplication.ui.theme.HomePageBg
 import com.example.myapplication.ui.theme.HomePurple
-import com.example.myapplication.ui.theme.HomePurpleSoft
 import com.example.myapplication.ui.theme.HomeTextSecondary
 import com.example.myapplication.ui.theme.HomeTextTip
 import com.example.myapplication.ui.theme.HomeTipBg
@@ -78,15 +77,20 @@ private val DangerTile = TilePalette(HomeDangerBg, HomeDangerText)
 
 @Composable
 fun HomeScreen(
-    studentName: String,
+    greetingText: String,
     campusStatus: CampusStatus,
-    current: Conditions,
+    /** Live conditions now, or null while loading / when there is no data. */
+    current: Conditions?,
+    /** Grey line under the card title: source and time of the data. */
+    liveLabel: String,
+    isLoading: Boolean,
+    /** Shown as "Try again" when the last download failed. */
+    onRetry: (() -> Unit)?,
     /** All classes of the week (Home picks the next one itself). */
     weekClasses: List<ClassSlot>,
     today: String,
     forecast: List<HourlyForecast>,
     nowMinute: Int,
-    isDemo: Boolean,
     /** Live student reports from the Map module (already filtered). */
     communityReports: List<CommunityReport>,
     nowMillis: Long,
@@ -98,7 +102,7 @@ fun HomeScreen(
 ) {
     val next = upcomingClass(weekClasses, today, nowMinute)
     val classesToday = weekClasses.filter { it.day == today }
-    val alerts = todaysAlerts(current, classesToday, forecast, nowMinute)
+    val alerts = current?.let { todaysAlerts(it, classesToday, forecast, nowMinute) }
 
     // Content scrolls; "Plan my route" stays pinned at the bottom (as in Figma),
     // just above the team's bottom bar.
@@ -109,20 +113,27 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            HomeHeader(studentName, isDemo)
+            HomeHeader(greetingText)
             Spacer(Modifier.height(10.dp))
-            CampusStatusBanner(campusStatus)
+            // Hidden until the admin module posts a status: never guess "open".
+            if (campusStatus.isOpen != null) {
+                CampusStatusBanner(campusStatus)
+                Spacer(Modifier.height(16.dp))
+            } else {
+                Spacer(Modifier.height(6.dp))
+            }
+            ConditionsCard(current, liveLabel, isLoading, onRetry)
             Spacer(Modifier.height(16.dp))
-            ConditionsCard(current, isDemo)
-            Spacer(Modifier.height(16.dp))
-            TipBanner(dailyTip(current))
-            Spacer(Modifier.height(16.dp))
-            NextClassCard(next, isDemo, onClick = onNextClassClick)
+            if (current != null) {
+                TipBanner(dailyTip(current))
+                Spacer(Modifier.height(16.dp))
+            }
+            NextClassCard(next, onClick = onNextClassClick)
             Spacer(Modifier.height(20.dp))
             Text("Alerts", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
             Spacer(Modifier.height(10.dp))
-            AlertsList(alerts, isDemo)
-            // Not in the Figma: live reports from the Map tab. Real data, so no "demo" label.
+            AlertsList(alerts)
+            // Not in the Figma: live reports from the Map tab.
             communityReports.forEach { r ->
                 AlertCard(
                     title = "${r.title} · ${r.location}",
@@ -152,9 +163,9 @@ fun HomeScreen(
     }
 }
 
-// 1. Location row + DEMO badge + greeting
+// 1. Location row + greeting
 @Composable
-private fun HomeHeader(name: String, isDemo: Boolean) {
+private fun HomeHeader(greetingText: String) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Icon(Icons.Outlined.LocationOn, null, tint = HomePurple, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
@@ -162,19 +173,9 @@ private fun HomeHeader(name: String, isDemo: Boolean) {
             "Universiti Malaya", color = HomePurple, fontWeight = FontWeight.Medium,
             fontSize = 14.sp, modifier = Modifier.weight(1f)
         )
-        // Honest label: readings are not live yet.
-        if (isDemo) {
-            Text(
-                "DEMO", color = HomePurple, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(HomePurpleSoft)
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            )
-        }
     }
     Spacer(Modifier.height(8.dp))
-    Text("Hello, $name!", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = HomeInk)
+    Text(greetingText, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = HomeInk)
 }
 
 // 2. Thin campus status banner
@@ -217,22 +218,42 @@ private fun OutlinedCard(
 
 // 3. "Conditions on campus" with four coloured tiles
 @Composable
-private fun ConditionsCard(c: Conditions, isDemo: Boolean) {
+private fun ConditionsCard(
+    c: Conditions?,
+    liveLabel: String,
+    isLoading: Boolean,
+    onRetry: (() -> Unit)?
+) {
     OutlinedCard {
         Column {
             Text("Conditions on campus", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
             Spacer(Modifier.height(4.dp))
-            Text(if (isDemo) "Demo readings · not live" else "Live readings", fontSize = 13.sp, color = HomeMuted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(liveLabel, fontSize = 13.sp, color = HomeMuted, modifier = Modifier.weight(1f))
+                if (onRetry != null) {
+                    Text(
+                        "Try again", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = HomePurple,
+                        modifier = Modifier.clip(CircleShape).clickable { onRetry() }.padding(6.dp)
+                    )
+                }
+            }
             Spacer(Modifier.height(16.dp))
+            if (c == null) {
+                // No data yet: grey tiles instead of made-up numbers
+                LoadingTiles(isLoading)
+                return@Column
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ConditionTile(
                     WeatherTile, "Weather", R.drawable.ic_cloud_homepage,
                     "${c.temperatureC}°C", c.summary.ifBlank { rainLabel(c) }
                 )
                 ConditionTile(
-                    if (c.airPollutantIndex >= API_UNHEALTHY) DangerTile else HazeTile,
+                    if (c.aqi >= AQI_UNHEALTHY) DangerTile else HazeTile,
                     "Haze", R.drawable.ic_haze_homepage,
-                    "${c.airPollutantIndex} API", hazeCaption(c.airPollutantIndex)
+                    "${c.aqi} AQI",
+                    // e.g. "Good air quality · Kuala Lumpur station"
+                    listOfNotNull(hazeCaption(c.aqi), c.aqiSource).joinToString(" · ")
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -246,13 +267,35 @@ private fun ConditionsCard(c: Conditions, isDemo: Boolean) {
                     if (c.floodWarningActive) DangerTile else FloodTile,
                     "Flood status", R.drawable.ic_flood_homepage,
                     if (c.floodWarningActive) "Warning" else "No alert",
-                    if (c.floodWarningActive) "Avoid travelling to campus" else "No flooding reported"
+                    if (c.floodWarningActive) c.warningText ?: "Check before travelling" else "No warning for KL/Selangor"
                 )
             }
+            // Required by WAQI terms when station data is shown. AQI is the US scale.
+            Spacer(Modifier.height(10.dp))
+            Text(
+                if (c.aqiSource?.endsWith("station") == true)
+                    "Air: US AQI, World Air Quality Index Project & DOE Malaysia. Official Malaysian API: MyEQMS."
+                else "Air: US AQI from the CAMS model. Official Malaysian API: MyEQMS.",
+                fontSize = 11.sp, color = HomeMuted
+            )
         }
     }
 }
 
+/** Four empty tiles while loading (or when offline with no saved data). */
+@Composable
+private fun LoadingTiles(isLoading: Boolean) {
+    val v = if (isLoading) "…" else "—"
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ConditionTile(WeatherTile, "Weather", R.drawable.ic_cloud_homepage, v, "")
+        ConditionTile(HazeTile, "Haze", R.drawable.ic_haze_homepage, v, "")
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ConditionTile(UvTile, "UV index", R.drawable.ic_sun_homepage, v, "")
+        ConditionTile(FloodTile, "Flood status", R.drawable.ic_flood_homepage, v, "")
+    }
+}
 @Composable
 private fun RowScope.ConditionTile(
     palette: TilePalette,
@@ -316,7 +359,7 @@ private fun CloudMascot(mood: TipMood) {
 
 // 5. Next class (tap to open the Schedule tab)
 @Composable
-private fun NextClassCard(next: UpcomingClass?, isDemo: Boolean, onClick: () -> Unit) {
+private fun NextClassCard(next: UpcomingClass?, onClick: () -> Unit) {
     OutlinedCard(Modifier.clickable { onClick() }) {
         Column {
             Text("Next class", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = HomeInk)
@@ -331,17 +374,19 @@ private fun NextClassCard(next: UpcomingClass?, isDemo: Boolean, onClick: () -> 
                     fontSize = 16.sp, color = HomeTextSecondary
                 )
             }
-            if (isDemo) {
-                Spacer(Modifier.height(10.dp))
-                Text("Sample timetable", fontSize = 13.sp, color = HomeMuted)
-            }
         }
     }
 }
 
 // 6. Alerts: one lavender card per alert (red if dangerous)
 @Composable
-private fun AlertsList(alerts: List<TodayAlert>, isDemo: Boolean) {
+private fun AlertsList(alerts: List<TodayAlert>?) {
+    if (alerts == null) {
+        // No live data: don't claim "safe"
+        AlertCard("Weather alerts unavailable", "We couldn't load today's forecast yet.", null, danger = false)
+        Spacer(Modifier.height(10.dp))
+        return
+    }
     if (alerts.isEmpty()) {
         AlertCard("No weather alerts today", "Conditions look safe for now.", null, danger = false)
         Spacer(Modifier.height(10.dp))
@@ -352,7 +397,7 @@ private fun AlertsList(alerts: List<TodayAlert>, isDemo: Boolean) {
         else "${a.alert.headline} at ${formatMinutes(a.atMinute)}"
         AlertCard(
             title, a.alert.advice,
-            footer = if (isDemo) "Demo forecast · not live" else null,
+            footer = "Forecast: Open-Meteo",
             danger = a.alert.severity == Severity.DANGER
         )
         Spacer(Modifier.height(10.dp))
@@ -394,14 +439,16 @@ private fun AlertCard(
 fun HomeScreenPreview() {
     MyApplicationTheme(darkTheme = false) {
         HomeScreen(
-            studentName = DEMO_STUDENT_NAME,
-            campusStatus = demoCampusStatus,
-            current = demoCurrentConditions,
+            greetingText = "Good morning!",
+            campusStatus = CampusStatus(isOpen = true, message = ""),
+            current = previewConditions,
+            liveLabel = "Open-Meteo · updated 09:15",
+            isLoading = false,
+            onRetry = null,
             weekClasses = listOf(ClassSlot("1", "Data Structures", "Lecture Hall 2", 600, 660, "Mon")),
             today = "Mon",
-            forecast = demoForecast,
+            forecast = listOf(HourlyForecast(10 * 60, previewConditions.copy(rainChancePercent = 80))),
             nowMinute = 9 * 60 + 20,
-            isDemo = true,
             communityReports = emptyList(),
             nowMillis = 0L,
             onNextClassClick = {},
@@ -410,3 +457,9 @@ fun HomeScreenPreview() {
         )
     }
 }
+
+/** Only for the Android Studio preview above, never shown in the app. */
+private val previewConditions = Conditions(
+    temperatureC = 30, summary = "Partly cloudy", rainChancePercent = 30,
+    rainMmPerHour = 0.0, aqi = 32, uvIndex = 6, floodWarningActive = false
+)
