@@ -31,6 +31,9 @@ android {
         buildConfigField("String", "MAPTILER_KEY", "\"${localProperties.getProperty("MAPTILER_KEY", "")}\"")
         // Air quality token (WAQI) from local.properties, readable as BuildConfig.WAQI_TOKEN
         buildConfigField("String", "WAQI_TOKEN", "\"${localProperties.getProperty("WAQI_TOKEN", "")}\"")
+        // Route and place search keys for the AI assistant, from local.properties
+        buildConfigField("String", "OPENROUTESERVICE_KEY", "\"${localProperties.getProperty("OPENROUTESERVICE_KEY", "")}\"")
+        buildConfigField("String", "GEOAPIFY_KEY", "\"${localProperties.getProperty("GEOAPIFY_KEY", "")}\"")
     }
 
     buildTypes {
@@ -83,5 +86,7 @@ dependencies {
     // ViewModel for Compose: same version as lifecycleRuntimeKtx in libs.versions.toml
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation("org.jsoup:jsoup:1.18.3")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
 }

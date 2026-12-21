@@ -1,4 +1,3 @@
-
 package com.example.myapplication
 
 import android.view.LayoutInflater
@@ -20,6 +19,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.widget.doOnTextChanged
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.remember
 
 import kotlinx.coroutines.launch
 
@@ -28,6 +31,80 @@ fun AIAssistantScreen() {
 
     val scope = rememberCoroutineScope()
     val geminiService = GeminiChatService()
+    val weatherService = WeatherService()
+    val airQualityService = AirQualityService()
+    val floodService = FloodService()
+    val campusGeocodingService = CampusGeocodingService()
+    fun extractDestination(query: String): String? {
+        val patterns = listOf(
+            "how do i get to",
+            "how do i go to",
+            "how to get to",
+            "directions to",
+            "route to",
+            "navigate to",
+            "take me to",
+            "go to"
+        )
+
+        val lowerQuery = query.lowercase()
+
+        for (pattern in patterns) {
+            val index = lowerQuery.indexOf(pattern)
+
+            if (index != -1) {
+                return query.substring(index + pattern.length)
+                    .trim()
+                    .trimEnd('?', '.', '!')
+                    .takeIf { it.isNotBlank() }
+            }
+        }
+
+        return null
+    }
+    val locationService = LocationService(
+        androidx.compose.ui.platform.LocalContext.current
+    )
+    val locationPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestMultiplePermissions()
+        ) { permissions ->
+
+            val fineGranted =
+                permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+
+            val coarseGranted =
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+            if (fineGranted || coarseGranted) {
+
+                locationService.getCurrentLocation { location ->
+
+                    if (location != null) {
+
+                        android.util.Log.d(
+                            "GPS_LOCATION",
+                            "Latitude: ${location.latitude}, " +
+                                    "Longitude: ${location.longitude}"
+                        )
+
+                    } else {
+
+                        android.util.Log.e(
+                            "GPS_LOCATION",
+                            "Unable to retrieve current location"
+                        )
+                    }
+                }
+
+            } else {
+
+                android.util.Log.e(
+                    "GPS_LOCATION",
+                    "Location permission denied"
+                )
+            }
+        }
 
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -81,16 +158,209 @@ fun AIAssistantScreen() {
             fun submitQuery(query: String) {
 
                 if (query.isBlank() || !btnMic.isEnabled) return
+                val routeKeywords = listOf(
+                    "route",
+                    "directions",
+                    "direction",
+                    "how do i get to",
+                    "how to get to",
+                    "navigate",
+                    "walking route",
+                    "driving route"
+                )
+
+                val isRouteQuestion = routeKeywords.any {
+                    query.contains(it, ignoreCase = true)
+                }
+
+                if (isRouteQuestion) {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }
 
                 addMessage(query, true)
 
                 etQuery.text.clear()
                 btnMic.isEnabled = false
 
-                responseTitle.text = "🤖 Campus AI Assistant"
+                responseTitle.text = "Campus AI Assistant"
 
-                scope.launch {
-                    val reply = geminiService.sendMessage(query)
+                scope.launch{
+                    if (isRouteQuestion) {
+                        val destinationName = extractDestination(query)
+
+                        if (destinationName == null) {
+                            addMessage(
+                                "Please specify your destination within Universiti Malaya. For example: How do I get to FCSIT?",
+                                false
+                            )
+                            btnMic.isEnabled = true
+                            return@launch
+                        }
+
+                        val destination =
+                            campusGeocodingService.searchDestination(destinationName)
+
+                        if (destination != null) {
+                            locationService.getCurrentLocation { location ->
+
+                                if (location != null) {
+
+                                    scope.launch {
+
+                                        val routeService = CampusRouteService()
+
+                                        val walkingRoute = routeService.getRoute(
+                                            location.latitude,
+                                            location.longitude,
+                                            destination.latitude,
+                                            destination.longitude,
+                                            "foot-walking"
+                                        )
+
+                                        val drivingRoute = routeService.getRoute(
+                                            location.latitude,
+                                            location.longitude,
+                                            destination.latitude,
+                                            destination.longitude,
+                                            "driving-car"
+                                        )
+                                        val routeMessage = buildString {
+
+                                            append("Directions to ${destination.name}\n\n")
+
+                                            // Walking route
+                                            if (walkingRoute != null) {
+                                                append("WALKING ROUTE\n")
+                                                append("Distance: ${walkingRoute.distanceMeters.toInt()} metres\n")
+                                                append("Estimated time: ${walkingRoute.durationSeconds.toInt() / 60} minutes\n\n")
+
+                                                append("Directions:\n")
+
+                                                walkingRoute.instructions.forEachIndexed { index, instruction ->
+                                                    append("${index + 1}. $instruction\n")
+                                                }
+
+                                                append("\n")
+                                            } else {
+                                                append("Walking route could not be calculated.\n\n")
+                                            }
+
+                                            // Driving route
+                                            if (drivingRoute != null) {
+                                                append("DRIVING ROUTE\n")
+                                                append("Distance: ${drivingRoute.distanceMeters.toInt()} metres\n")
+                                                append("Estimated time: ${drivingRoute.durationSeconds.toInt() / 60} minutes\n\n")
+
+                                                append("Directions:\n")
+
+                                                drivingRoute.instructions.forEachIndexed { index, instruction ->
+                                                    append("${index + 1}. $instruction\n")
+                                                }
+
+                                            } else {
+                                                append("Driving route is unavailable.\n")
+                                            }
+
+                                            append("\nThese are estimated routes. Please check actual road conditions before travelling.")
+                                        }
+
+                                        addMessage(routeMessage, false)
+
+
+                                    }
+
+                                } else {
+                                    android.util.Log.e(
+                                        "CAMPUS_ROUTE_TEST",
+                                        "GPS location unavailable"
+                                    )
+                                }
+                            }
+
+                        } else {
+                            android.util.Log.e(
+                                "CAMPUS_ROUTE_TEST",
+                                "FCSIT destination not found"
+                            )
+                        }
+                    }
+                    // Test JPS flood data
+                    val floodData = floodService.getFloodData()
+
+                    if (floodData.isNotEmpty()) {
+
+                        for (station in floodData) {
+                            android.util.Log.d(
+                                "FLOOD_TEST",
+                                "Station: ${station.stationName}, " +
+                                        "Code: ${station.stationCode}, " +
+                                        "Water Level: ${station.waterLevel} m, " +
+                                        "Normal: ${station.normalLevel} m, " +
+                                        "Alert: ${station.alertLevel} m, " +
+                                        "Warning: ${station.warningLevel} m, " +
+                                        "Danger: ${station.dangerLevel} m, " +
+                                        "Status: ${station.status}, " +
+                                        "Updated: ${station.lastUpdated}"
+                            )
+                        }
+
+                    } else {
+                        android.util.Log.e(
+                            "FLOOD_TEST",
+                            "No flood station data retrieved"
+                        )
+                    }
+
+
+                    // Test weather API
+                    val weather = weatherService.getWeather()
+
+                    if (weather != null) {
+                        android.util.Log.d(
+                            "WEATHER_TEST",
+                            "Temperature: ${weather.temperature}°C, " +
+                                    "Humidity: ${weather.humidity}%, " +
+                                    "Rain probability: ${weather.rainProbability}%, " +
+                                    "Condition: ${weather.description}"
+                        )
+                    } else {
+                        android.util.Log.e(
+                            "WEATHER_TEST",
+                            "Weather data could not be retrieved"
+                        )
+                    }
+
+                    // Keep existing Gemini response
+                    val forecasts = weatherService.getHourlyForecast()
+                    val haze = airQualityService.getPetalingJayaAirQuality()
+
+                    if (haze != null) {
+                        android.util.Log.d(
+                            "AIR_QUALITY_TEST",
+                            "Station: ${haze.stationName}, " +
+                                    "API: ${haze.api}, " +
+                                    "Class: ${haze.classification}, " +
+                                    "Updated: ${haze.recordTime}"
+                        )
+                    } else {
+                        android.util.Log.e(
+                            "AIR_QUALITY_TEST",
+                            "Could not retrieve APIMS data"
+                        )
+                    }
+
+                    val reply = geminiService.sendMessage(
+                        query,
+                        weather,
+                        forecasts,
+                        haze,
+                        floodData
+                    )
 
                     addMessage(reply, false)
 
