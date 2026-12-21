@@ -29,6 +29,8 @@ android {
 
         // Map key from local.properties, readable in code as BuildConfig.MAPTILER_KEY
         buildConfigField("String", "MAPTILER_KEY", "\"${localProperties.getProperty("MAPTILER_KEY", "")}\"")
+        buildConfigField("String", "OPENROUTESERVICE_KEY", "\"${localProperties.getProperty("OPENROUTESERVICE_KEY", "")}\"")
+        buildConfigField("String", "GEOAPIFY_KEY", "\"${localProperties.getProperty("GEOAPIFY_KEY", "")}\"")
     }
 
     buildTypes {
@@ -80,5 +82,7 @@ dependencies {
     // ViewModel for Compose: same version as lifecycleRuntimeKtx in libs.versions.toml
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation("org.jsoup:jsoup:1.18.3")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 
 }
