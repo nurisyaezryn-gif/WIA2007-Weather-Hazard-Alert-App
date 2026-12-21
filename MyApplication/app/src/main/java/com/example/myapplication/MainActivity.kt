@@ -61,7 +61,7 @@ fun MainAppContainer() {
                 // Map module: map + report hazard flow, with live Firestore reports
                 AppTab.MAP -> AppNavigation()
                 // Profile: module not built yet
-                AppTab.PROFILE -> ComingSoon("Profile")
+                AppTab.PROFILE -> NotificationProfilePanel()
             }
         }
     }
