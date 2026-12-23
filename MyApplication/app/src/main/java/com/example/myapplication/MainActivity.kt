@@ -13,6 +13,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import com.example.myapplication.ui.theme.MyApplicationTheme
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
                 if (isLoggedIn) {
                     MainAppContainer(
                         onSignOut = {
+                            ClassAlertScheduler.cancelAll(this@MainActivity)   // no alerts after signing out
                             AuthRepository.logoutUser()
                             isLoggedIn = false
                         }
@@ -56,6 +58,11 @@ fun MainAppContainer(onSignOut: () -> Unit = {}) {
     var selectedTab by remember { mutableStateOf(AppTab.HOME) }
     // One class list shared by Home (next class) and Schedule (timetable)
     val classList = remember { mutableStateListOf(*getInitialClasses().toTypedArray()) }
+    val context = LocalContext.current
+    // Book background alerts before each class; re-booked whenever the timetable changes
+    LaunchedEffect(classList.toList()) {
+        ClassAlertScheduler.schedule(context, classList)
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

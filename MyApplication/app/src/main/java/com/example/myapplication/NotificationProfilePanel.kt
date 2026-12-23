@@ -261,6 +261,32 @@ fun NotificationProfilePanel(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Background tests: the real scheduled job, run 1 minute from now (you can close the app)
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("Background (automatic) alerts", fontWeight = FontWeight.Bold, color = Color(0xFF141414))
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    ClassAlertScheduler.scheduleTest(context, targetClass, 1, listOf("rain"))
+                    Toast.makeText(context, "Background rain alert booked for 1 minute from now", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Background Test: Rain Alert in 1 Min")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(
+                onClick = {
+                    ClassAlertScheduler.scheduleTest(context, targetClass, 1, emptyList())
+                    Toast.makeText(context, "Real-weather check booked for 1 minute from now", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Background Test: Real Weather in 1 Min")
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             OutlinedButton(
                 onClick = {
                     dedupeStore.clearClass(targetClass.id)
