@@ -78,7 +78,7 @@ fun MainAppContainer(onSignOut: () -> Unit = {}) {
                 AppTab.AI_ASSISTANT -> AIAssistantScreen()
                 // Map module: map + report hazard flow, with live Firestore reports
                 AppTab.MAP -> AppNavigation()
-                // Profile: name, password reset, alert preferences, sign out
+                // Profile: name, password reset, notification settings, sign out
                 AppTab.PROFILE -> ProfileScreen(onSignOut = onSignOut)
             }
         }

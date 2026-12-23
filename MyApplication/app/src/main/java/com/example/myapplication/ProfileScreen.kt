@@ -1,6 +1,8 @@
 package com.example.myapplication
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -66,27 +66,11 @@ private val ProfileLavender = Color(0xFFE9E5FA)
 private val IconTileBg = Color(0xFFF3F0FC)
 private val CardBorder = Color(0xFFE6E6EA)
 
-// Alert types the user can switch on or off. Saved on the phone (SharedPreferences),
-// so the alert module can read them later with isAlertEnabled(context, key).
-private const val ALERT_PREFS = "alert_preferences"
-val AlertTypes = listOf(
-    "rain" to "Rain",
-    "flood" to "Flood",
-    "haze" to "Haze (mask)",
-    "heat" to "Heat and UV",
-    "closures" to "UM closures"
-)
-
-fun isAlertEnabled(context: Context, key: String): Boolean =
-    context.getSharedPreferences(ALERT_PREFS, Context.MODE_PRIVATE).getBoolean(key, true)
-
-private fun setAlertEnabled(context: Context, key: String, enabled: Boolean) {
-    context.getSharedPreferences(ALERT_PREFS, Context.MODE_PRIVATE).edit().putBoolean(key, enabled).apply()
-}
+// Alert switches live in NotificationProfilePanel (saved by NotificationPrefsStore),
+// so Profile and the notification engine use one set of settings.
 
 @Composable
 fun ProfileScreen(onSignOut: () -> Unit = {}) {
-    val context = LocalContext.current
     val inPreview = LocalInspectionMode.current
     val user = if (inPreview) null else FirebaseAuth.getInstance().currentUser
     val email = user?.email ?: "name@siswa.um.edu.my"
@@ -162,34 +146,6 @@ fun ProfileScreen(onSignOut: () -> Unit = {}) {
         )
     }
 
-    if (showNotifications) {
-        AlertDialog(
-            onDismissRequest = { showNotifications = false },
-            title = { Text("Notifications") },
-            text = {
-                Column {
-                    Text("Choose which alerts you get before class.", fontSize = 13.sp, color = ProfileGrey)
-                    Spacer(Modifier.height(8.dp))
-                    AlertTypes.forEach { (key, label) ->
-                        var on by remember { mutableStateOf(inPreview || isAlertEnabled(context, key)) }
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(label, Modifier.weight(1f), fontSize = 15.sp, color = ProfileInk)
-                            Switch(
-                                checked = on,
-                                onCheckedChange = { on = it; setAlertEnabled(context, key, it) },
-                                colors = SwitchDefaults.colors(checkedTrackColor = ProfilePurple)
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showNotifications = false }) { Text("Done") } }
-        )
-    }
-
     if (showSignOut) {
         AlertDialog(
             onDismissRequest = { showSignOut = false },
@@ -200,6 +156,37 @@ fun ProfileScreen(onSignOut: () -> Unit = {}) {
             },
             dismissButton = { TextButton(onClick = { showSignOut = false }) { Text("Cancel") } }
         )
+    }
+
+    // ---------- Notifications sub-screen (Profile > Notifications) ----------
+    if (showNotifications) {
+        BackHandler { showNotifications = false }   // phone back button returns to Profile
+        Column(Modifier.fillMaxSize().background(ProfileBg)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 20.dp, top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable { showNotifications = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Profile", tint = ProfileInk)
+                }
+                Text("Notifications", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = ProfileInk)
+            }
+            Text(
+                "Choose which alerts you get before class.",
+                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                fontSize = 13.sp, color = ProfileGrey
+            )
+            NotificationProfilePanel(showHeader = false, modifier = Modifier.weight(1f))
+        }
+        return
     }
 
     // ---------- Screen ----------
