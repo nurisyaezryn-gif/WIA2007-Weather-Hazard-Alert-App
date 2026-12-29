@@ -1,6 +1,5 @@
 package com.example.myapplication
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -10,7 +9,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import java.util.Calendar
@@ -91,7 +89,6 @@ fun HomeTab(
         warningText = floodWarning?.title ?: floodReport?.let { "Flood reported: ${it.location}" }
     )
 
-    val context = LocalContext.current
     HomeScreen(
         greetingText = greeting(name = null, nowMinute = nowMinute), // name: needs the Profile/login module
         campusStatus = CampusStatus(isOpen = null, message = ""),    // needs the admin module
@@ -107,11 +104,7 @@ fun HomeTab(
         communityReports = reports,
         nowMillis = nowMillis,
         onNextClassClick = onOpenSchedule,
-        onReportClick = onOpenMap,
-        // Placeholder until the route planner (another teammate) exists.
-        onPlanRoute = { slot ->
-            Toast.makeText(context, "Route to ${slot.venue}: coming soon", Toast.LENGTH_SHORT).show()
-        }
+        onReportClick = onOpenMap
     )
 }
 
