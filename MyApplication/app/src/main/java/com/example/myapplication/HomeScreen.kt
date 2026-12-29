@@ -22,10 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,9 +57,6 @@ import com.example.myapplication.ui.theme.HomeUvTile
 import com.example.myapplication.ui.theme.HomeWeatherTile
 import com.example.myapplication.ui.theme.MyApplicationTheme
 
-// Home page (khal), following the Figma "Home Page" frame.
-// Icons are in res/drawable (ic_*_homepage.xml), like the team's other icons.
-// The bottom bar is NOT here: MainActivity shows the team's AppBottomBar.
 // All colours are in ui/theme/HomeColors.kt.
 
 /** Background + main text colour for one condition tile. */
@@ -98,16 +92,13 @@ fun HomeScreen(
     nowMillis: Long,
     onNextClassClick: () -> Unit,
     onReportClick: () -> Unit,
-    /** Route planner belongs to another teammate; Home only passes the class. */
-    onPlanRoute: (ClassSlot) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val next = upcomingClass(weekClasses, today, nowMinute)
     val classesToday = weekClasses.filter { it.day == today }
     val alerts = current?.let { todaysAlerts(it, classesToday, forecast, nowMinute) }
 
-    // Content scrolls; "Plan my route" stays pinned at the bottom (as in Figma),
-    // just above the team's bottom bar.
+    // Content scrolls above the team's bottom bar.
     Column(modifier.fillMaxSize().background(HomePageBg)) {
         Column(
             Modifier
@@ -157,20 +148,6 @@ fun HomeScreen(
                 )
                 Spacer(Modifier.height(10.dp))
             }
-        }
-        Button(
-            onClick = { next?.let { onPlanRoute(it.slot) } },
-            enabled = next != null, // no class this week = nothing to route to
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = HomeInk, contentColor = HomeCard),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-                .height(58.dp)
-        ) {
-            Text("Plan my route", fontSize = 17.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.width(10.dp))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
         }
     }
 }
@@ -470,8 +447,7 @@ fun HomeScreenPreview() {
             communityReports = emptyList(),
             nowMillis = 0L,
             onNextClassClick = {},
-            onReportClick = {},
-            onPlanRoute = {}
+            onReportClick = {}
         )
     }
 }
